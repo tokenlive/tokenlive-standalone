@@ -3,7 +3,7 @@
 
 [General]
 AppName = "tokenlive"
-Version = "v1.0.7"
+Version = "v1.1.0"
 Debug = true
 PprofAddr = ""
 DisableSwagger = true
