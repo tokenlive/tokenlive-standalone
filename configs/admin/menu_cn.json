@@ -1332,6 +1332,10 @@
                     },
                     {
                         "method": "PUT",
+                        "path": "/api/v1/policy/policy-dialects/{id}"
+                    },
+                    {
+                        "method": "PUT",
                         "path": "/api/v1/policy/policy-dialects/{id}/enabled"
                     },
                     {

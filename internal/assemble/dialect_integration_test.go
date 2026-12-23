@@ -124,4 +124,28 @@ func TestEmbeddedModelDialectLifecycle(t *testing.T) {
 	request(http.MethodPost, "/v1/chat/completions", "", requestBody, http.StatusOK)
 	require.Len(t, outgoing, 1)
 	require.Contains(t, <-outgoing, `"store":true`)
+
+	var promptCreated struct {
+		Data struct {
+			ID      string `json:"id"`
+			Enabled int    `json:"enabled"`
+		} `json:"data"`
+	}
+	require.NoError(t, json.Unmarshal(request(http.MethodPost, dialectPath, login.Data.AccessToken,
+		`{"model_id":"test-model","implementation":"prompt_override","config":{"mode":"append","system_prompt":"initial prompt"}}`, http.StatusOK), &promptCreated))
+	require.NotEmpty(t, promptCreated.Data.ID)
+	require.Zero(t, promptCreated.Data.Enabled)
+
+	request(http.MethodPut, dialectPath+"/"+promptCreated.Data.ID, login.Data.AccessToken,
+		`{"config":{"mode":"append","system_prompt":"updated standalone prompt"},"enabled":1}`, http.StatusOK)
+
+	const promptRequestBody = `{"model":"m","messages":[{"role":"user","content":"hi"}]}`
+	request(http.MethodPost, "/v1/chat/completions", "", promptRequestBody, http.StatusOK)
+	require.Len(t, outgoing, 1)
+	require.Contains(t, <-outgoing, `"updated standalone prompt"`)
+
+	request(http.MethodDelete, dialectPath+"/"+promptCreated.Data.ID, login.Data.AccessToken, "", http.StatusOK)
+	request(http.MethodPost, "/v1/chat/completions", "", promptRequestBody, http.StatusOK)
+	require.Len(t, outgoing, 1)
+	require.NotContains(t, <-outgoing, `"updated standalone prompt"`)
 }
